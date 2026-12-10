@@ -1,0 +1,38 @@
+
+name: Build AetherSculkWeapons JAR
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'AetherSculkWeapons-Paper-26.3.zip'
+      - '.github/workflows/build-from-zip.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Extract project
+        run: |
+          mkdir extracted
+          unzip -q AetherSculkWeapons-Paper-26.3.zip -d extracted
+          POM=$(find extracted -name pom.xml -print -quit)
+          echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
+
+      - name: Build JAR
+        run: mvn -B -f "$PROJECT_DIR/pom.xml" clean package
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: AetherSculkWeapons-jar
+          path: ${{ env.PROJECT_DIR }}/target/AetherSculkWeapons-*.jar
+          
